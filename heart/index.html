@@ -1,14 +1,204 @@
 <!DOCTYPE html>
 <html lang="ru" dir="ltr">
-  <head>
-    <meta charset="utf-8">
-    <title>For you!</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <div id="dayslove"></div>
-    <div class="heart"></div>
-    <script src="moment.min.js"></script>
-    <script src="script.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For you!</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --pink:   #ff4d6d;
+      --pink-2: #ff8fa3;
+      --violet: #b565d8;
+      --deep:   #1a0b2e;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #2b1055, #7597de, #ff4d6d);
+      background-size: 400% 400%;
+      animation: bgShift 18s ease infinite;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes bgShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Парящие сердечки-пузырики */
+    .floater {
+      position: fixed;
+      bottom: -40px;
+      color: rgba(255, 255, 255, .35);
+      animation: rise linear infinite;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    @keyframes rise {
+      to { transform: translateY(-115vh) rotate(25deg); }
+    }
+
+    /* Карточка */
+    .card {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 56px 72px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #fff;
+      animation: cardIn 1.2s cubic-bezier(.22, 1.2, .36, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(40px) scale(.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .label {
+      font-size: 18px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      opacity: .75;
+      margin-bottom: 8px;
+    }
+
+    .counter {
+      font-size: clamp(56px, 12vw, 96px);
+      font-weight: 800;
+      line-height: 1.05;
+      background: linear-gradient(90deg, #fff, #ffd6de, #fff);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 4s linear infinite;
+    }
+
+    @keyframes shine {
+      to { background-position: 200% center; }
+    }
+
+    .days-word {
+      font-size: clamp(22px, 5vw, 34px);
+      font-weight: 600;
+      color: #ffd6de;
+      margin-top: 4px;
+    }
+
+    .since {
+      margin-top: 22px;
+      font-size: 14px;
+      opacity: .65;
+      letter-spacing: 1px;
+    }
+
+    /* Сердце */
+    .heart-wrap {
+      margin: 0 auto 18px;
+      width: 90px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .heart {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      background: var(--pink);
+      transform: rotate(-45deg);
+      animation: heartbeat 1.6s ease-in-out infinite;
+      filter: drop-shadow(0 0 22px rgba(255, 77, 109, .8));
+    }
+
+    .heart::before, .heart::after {
+      content: "";
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--pink);
+    }
+
+    .heart::before { top: -23px; left: 0; }
+    .heart::after  { left: 23px; top: 0; }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: rotate(-45deg) scale(1); }
+      14%      { transform: rotate(-45deg) scale(1.25); }
+      28%      { transform: rotate(-45deg) scale(1); }
+      42%      { transform: rotate(-45deg) scale(1.18); }
+      56%      { transform: rotate(-45deg) scale(1); }
+    }
+
+    @media (max-width: 560px) {
+      .card { padding: 40px 28px; margin: 16px; }
+    }
+  </style>
+<base target="_blank">
+</head>
+<body>
+
+  <div class="card">
+    <div class="heart-wrap"><div class="heart"></div></div>
+    <div class="label">Вместе уже</div>
+    <div class="counter" id="dayslove">…</div>
+    <div class="days-word" id="daysword"></div>
+    <div class="since">с 23 апреля 2018 ❤</div>
+  </div>
+
+  <script>
+    const num2str = (n, forms) => {
+      const n0 = Math.abs(n) % 100;
+      const n1 = n0 % 10;
+      
+      if (n0 > 10 && n0 < 20) return forms[2];
+      if (n1 > 1 && n1 < 5)   return forms[1];
+      if (n1 === 1)           return forms[0];
+
+      return forms[2];
+    };
+
+    const update = () => {
+      const start = new Date(2018, 3, 23); // 23 апреля 2018
+      const now = new Date();
+      const days = Math.floor((now - start) / 86400000);
+
+      document.getElementById("dayslove").textContent = days.toLocaleString("ru-RU");
+      document.getElementById("daysword").textContent = num2str(days, ["день", "дня", "дней"]);
+    };
+
+    update();
+    setInterval(update, 60000);
+
+    // Парящие сердечки
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElement("div");
+      el.className = "floater";
+      el.textContent = "❤";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.fontSize = 12 + Math.random() * 26 + "px";
+      el.style.animationDuration = 9 + Math.random() * 14 + "s";
+      el.style.animationDelay = -Math.random() * 20 + "s";
+
+      document.body.appendChild(el);
+    }
+  </script>
+
+</body>
 </html>
